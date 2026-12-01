@@ -31,8 +31,9 @@ for the update procedure. Nothing checks the live API against this copy: deploy
 backend changes first.
 
 Authenticated requests use `/agent`, `Authorization: Bearer <device token>`,
-`App-Version: agent/<version>` and `Accept-Language: pl`. With diagnostics enabled,
-the client also forwards SDK-provided `sentry-trace` headers.
+`App-Version: agent/<version>` and `Accept-Language: pl`. The backend does not gate
+on `App-Version`; it only identifies the build in backend error reports. With
+diagnostics enabled, the client also forwards SDK-provided `sentry-trace` headers.
 `POST /agent/pair` exchanges `{code}` for `{token, printerId}` without bearer
 or device-identity headers.
 `POST /agent/session` sends `Telemetry` at startup and when the profile changes;

@@ -49,9 +49,6 @@
           "408": {
             "$ref": "#/components/responses/RequestTimeout"
           },
-          "426": {
-            "$ref": "#/components/responses/UpgradeRequired"
-          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
@@ -112,9 +109,6 @@
           "408": {
             "$ref": "#/components/responses/RequestTimeout"
           },
-          "426": {
-            "$ref": "#/components/responses/UpgradeRequired"
-          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
@@ -156,14 +150,55 @@
               "minLength": 13,
               "pattern": "^[A-Z]{3}[0-9]{10}$"
             }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
           }
         ],
         "responses": {
           "200": {
+            "description": "The current representation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevalidateCacheControl"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtagHeader"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallerVary"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentJob"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The cached representation is still current.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevalidateCacheControl"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtagHeader"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallerVary"
                 }
               }
             }
@@ -182,9 +217,6 @@
           },
           "408": {
             "$ref": "#/components/responses/RequestTimeout"
-          },
-          "426": {
-            "$ref": "#/components/responses/UpgradeRequired"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -273,9 +305,6 @@
           "415": {
             "$ref": "#/components/responses/UnsupportedMediaType"
           },
-          "426": {
-            "$ref": "#/components/responses/UpgradeRequired"
-          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
@@ -292,7 +321,7 @@
     },
     "/agent/pair": {
       "post": {
-        "summary": "Redeem a human pairing proof once. Existing device authority is revoked only on success.",
+        "summary": "Redeem a human pairing proof once. Only successful redemption revokes existing\ndevice authority.",
         "operationId": "agent_printer_pair",
         "requestBody": {
           "content": {
@@ -324,12 +353,6 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "408": {
             "$ref": "#/components/responses/RequestTimeout"
           },
@@ -338,9 +361,6 @@
           },
           "415": {
             "$ref": "#/components/responses/UnsupportedMediaType"
-          },
-          "426": {
-            "$ref": "#/components/responses/UpgradeRequired"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -397,9 +417,6 @@
           },
           "415": {
             "$ref": "#/components/responses/UnsupportedMediaType"
-          },
-          "426": {
-            "$ref": "#/components/responses/UpgradeRequired"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -860,88 +877,6 @@
         "minItems": 0,
         "uniqueItems": true
       },
-      "ClientLimits": {
-        "type": "object",
-        "required": [
-          "maxPageSize",
-          "maxFilesPerTarget",
-          "maxFileBytesByMimeType",
-          "downloadUrlValiditySeconds",
-          "photoMaxEdge",
-          "photoJpegQualityPercent",
-          "previewMaxEdge",
-          "previewMaxBytes",
-          "previewJpegQualityPercent",
-          "videoMaxEdge",
-          "videoBitsPerSecond"
-        ],
-        "properties": {
-          "downloadUrlValiditySeconds": {
-            "$ref": "#/components/schemas/ProductConstant300"
-          },
-          "maxFileBytesByMimeType": {
-            "$ref": "#/components/schemas/FileByteLimits"
-          },
-          "maxFilesPerTarget": {
-            "$ref": "#/components/schemas/FileCountLimit"
-          },
-          "maxPageSize": {
-            "$ref": "#/components/schemas/PageSize"
-          },
-          "photoJpegQualityPercent": {
-            "$ref": "#/components/schemas/ProductConstant85"
-          },
-          "photoMaxEdge": {
-            "$ref": "#/components/schemas/ProductConstant2560"
-          },
-          "previewJpegQualityPercent": {
-            "$ref": "#/components/schemas/ProductConstant80"
-          },
-          "previewMaxBytes": {
-            "$ref": "#/components/schemas/ProductConstant262144"
-          },
-          "previewMaxEdge": {
-            "$ref": "#/components/schemas/ProductConstant512"
-          },
-          "videoBitsPerSecond": {
-            "$ref": "#/components/schemas/ProductConstant6000000"
-          },
-          "videoMaxEdge": {
-            "$ref": "#/components/schemas/ProductConstant1920"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Cursor": {
-        "type": "string",
-        "description": "Authenticated opaque continuation token, bounded on both input and production.",
-        "maxLength": 16384,
-        "minLength": 38
-      },
-      "CursorQuery": {
-        "type": "object",
-        "properties": {
-          "cursor": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Cursor",
-                "description": "Opaque: pass a page's `nextCursor` or `previousCursor` unchanged."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "limit": {
-            "type": "integer",
-            "format": "int32",
-            "default": 50,
-            "maximum": 100,
-            "minimum": 1
-          }
-        },
-        "additionalProperties": false
-      },
       "DeviceCode": {
         "type": "string",
         "examples": [
@@ -966,74 +901,11 @@
         "minLength": 1,
         "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
       },
-      "Etag": {
-        "type": "string",
-        "maxLength": 32,
-        "minLength": 32,
-        "pattern": "^[0-9a-f]{32}$"
-      },
       "EtagHeader": {
         "type": "string",
         "maxLength": 36,
         "minLength": 34,
         "pattern": "^(W/)?\"[0-9a-f]{32}\"$"
-      },
-      "FieldError": {
-        "type": "object",
-        "required": [
-          "code",
-          "pointer",
-          "detail"
-        ],
-        "properties": {
-          "code": {
-            "$ref": "#/components/schemas/ErrorCode"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "pointer": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      },
-      "FileByteLimits": {
-        "type": "object",
-        "required": [
-          "application/pdf",
-          "image/jpeg",
-          "video/mp4"
-        ],
-        "properties": {
-          "application/pdf": {
-            "type": "integer",
-            "enum": [
-              20971520
-            ]
-          },
-          "image/jpeg": {
-            "type": "integer",
-            "enum": [
-              8388608
-            ]
-          },
-          "video/mp4": {
-            "type": "integer",
-            "enum": [
-              262144000
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
-      "FileCountLimit": {
-        "type": "integer",
-        "examples": [
-          100
-        ],
-        "maximum": 1000,
-        "minimum": 0
       },
       "FiscalJobId": {
         "type": "string",
@@ -1116,15 +988,6 @@
           "ok"
         ]
       },
-      "Language": {
-        "type": "string",
-        "enum": [
-          "en",
-          "pl",
-          "es",
-          "ru"
-        ]
-      },
       "Name": {
         "type": "string",
         "examples": [
@@ -1192,14 +1055,6 @@
           "unknown"
         ]
       },
-      "PageSize": {
-        "type": "integer",
-        "examples": [
-          50
-        ],
-        "maximum": 100,
-        "minimum": 1
-      },
       "PairForm": {
         "type": "object",
         "required": [
@@ -1234,7 +1089,7 @@
         ],
         "maxLength": 19,
         "minLength": 4,
-        "pattern": "^(?!0+(?:\\.0+)?$)[0-9]{1,16}\\.[0-9]{2}$"
+        "pattern": "^(?!-?0+(?:\\.0+)?$)[0-9]{1,16}\\.[0-9]{2}$"
       },
       "PositiveQuantity_Quantity": {
         "type": "string",
@@ -1245,18 +1100,18 @@
         ],
         "maxLength": 23,
         "minLength": 1,
-        "pattern": "^(?!0+(?:\\.0+)?$)(0|[1-9][0-9]{0,15})(\\.[0-9]{0,5}[1-9])?$"
+        "pattern": "^(?!-?0+(?:\\.0+)?$)(0|[1-9][0-9]{0,15})(\\.[0-9]{0,5}[1-9])?$"
       },
       "PositiveUnitPrice_UnitPrice": {
         "type": "string",
         "format": "decimal",
-        "description": "Non-negative unit price with up to eight decimals.",
+        "description": "Non-negative price of at most 99,999,999.99 per unit with up to eight decimals.",
         "examples": [
           "11.27725962"
         ],
-        "maxLength": 23,
+        "maxLength": 17,
         "minLength": 1,
-        "pattern": "^(?!0+(?:\\.0+)?$)(0|[1-9][0-9]{0,13})(\\.[0-9]{0,7}[1-9])?$"
+        "pattern": "^(?!-?0+(?:\\.0+)?$)(?=(?:(?!99999999\\.99[0-9]*[1-9])[0-9]{1,8}(\\.[0-9]{1,8})?)$)(0|[1-9][0-9]{0,7})(\\.[0-9]{0,7}[1-9])?$"
       },
       "PrinterCapabilities": {
         "type": "object",
@@ -1304,6 +1159,7 @@
       },
       "Problem": {
         "type": "object",
+        "description": "RFC 9457 problem details in the response language.",
         "required": [
           "type",
           "title",
@@ -1346,54 +1202,6 @@
         "maxLength": 156,
         "minLength": 29,
         "pattern": "^https://holuto\\.com/problems/[a-z][a-z0-9]*(_[a-z0-9]+)*$"
-      },
-      "ProductConstant1920": {
-        "type": "integer",
-        "enum": [
-          1920
-        ]
-      },
-      "ProductConstant2560": {
-        "type": "integer",
-        "enum": [
-          2560
-        ]
-      },
-      "ProductConstant262144": {
-        "type": "integer",
-        "enum": [
-          262144
-        ]
-      },
-      "ProductConstant300": {
-        "type": "integer",
-        "enum": [
-          300
-        ]
-      },
-      "ProductConstant512": {
-        "type": "integer",
-        "enum": [
-          512
-        ]
-      },
-      "ProductConstant6000000": {
-        "type": "integer",
-        "enum": [
-          6000000
-        ]
-      },
-      "ProductConstant80": {
-        "type": "integer",
-        "enum": [
-          80
-        ]
-      },
-      "ProductConstant85": {
-        "type": "integer",
-        "enum": [
-          85
-        ]
       },
       "QuantityDecimals": {
         "type": "integer",
@@ -1531,6 +1339,13 @@
     "responses": {
       "BadRequest": {
         "description": "The request does not match the contract or domain validation.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1540,7 +1355,14 @@
         }
       },
       "Conflict": {
-        "description": "The request conflicts with the current resource state.",
+        "description": "The request conflicts with the current resource state. Operations that post ledger entries can return finance_ledger_balance_range when an account total or balance would exceed the supported range; this refusal has no field pointer and does not commit the operation.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1551,6 +1373,13 @@
       },
       "Forbidden": {
         "description": "The audience, context, permission or CSRF check refused access.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1561,6 +1390,13 @@
       },
       "NotFound": {
         "description": "The resource does not exist in the caller's scope.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1571,6 +1407,13 @@
       },
       "PayloadTooLarge": {
         "description": "The request body exceeds the size limit.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1581,6 +1424,13 @@
       },
       "PreconditionFailed": {
         "description": "The editable representation has changed.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1608,6 +1458,13 @@
       },
       "RequestTimeout": {
         "description": "The request exceeded the server's time limit.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1618,6 +1475,13 @@
       },
       "ServiceUnavailable": {
         "description": "A required dependency is unavailable.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1628,6 +1492,13 @@
       },
       "TooManyRequests": {
         "description": "The request rate limit was exceeded.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1638,6 +1509,13 @@
       },
       "Unauthorized": {
         "description": "Authentication is missing, invalid or expired.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1648,6 +1526,13 @@
       },
       "UnexpectedError": {
         "description": "An unexpected server failure.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1658,6 +1543,13 @@
       },
       "UnsupportedMediaType": {
         "description": "The request Content-Type is not supported.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "$ref": "#/components/schemas/NoStoreCacheControl"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -1665,15 +1557,18 @@
             }
           }
         }
-      },
-      "UpgradeRequired": {
-        "description": "The client application must be updated.",
-        "content": {
-          "application/problem+json": {
-            "schema": {
-              "$ref": "#/components/schemas/Problem"
-            }
-          }
+      }
+    },
+    "parameters": {
+      "IfNoneMatch": {
+        "name": "If-None-Match",
+        "in": "header",
+        "description": "The quoted `ETag` of a stored response to this same request, a comma-separated list of them, or `*`. Comparison is weak. A match returns 304 without a body; a malformed or longer value never matches.",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 16384,
+          "minLength": 1
         }
       }
     },

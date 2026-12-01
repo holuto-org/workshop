@@ -34,7 +34,7 @@ use model::{Job, Pairing, PrinterStatus, ResultForm, Telemetry};
 
 const TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_RESPONSE: u64 = 4 * 1024 * 1024;
-/// Sent as `agent/<SemVer>` for the backend's `App-Version` gate.
+/// Sent as `App-Version: agent/<SemVer>`; the backend records it in error reports only.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Process-wide diagnostics consent shared with the desktop's capture and transport.
