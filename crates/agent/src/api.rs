@@ -30,7 +30,7 @@ use uuid::Uuid;
 use i18n::Message;
 
 use crate::{Error, settings};
-use model::{Job, Pairing, PrinterStatus, ResultForm, Telemetry};
+use model::{Job, Pairing, ResultForm, Session, Telemetry};
 
 const TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_RESPONSE: u64 = 4 * 1024 * 1024;
@@ -353,8 +353,7 @@ impl Api {
     }
 
     pub fn session(&mut self, telemetry: &Telemetry) -> Result<(), ApiError> {
-        let status: PrinterStatus = self.post("session", Some(telemetry))?.ok_or_else(empty)?;
-        let printer = status.printer;
+        let printer: Session = self.post("session", Some(telemetry))?.ok_or_else(empty)?;
         printer
             .check(&self.unique_number)
             .map_err(ApiError::Response)?;

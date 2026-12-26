@@ -36,7 +36,16 @@
           }
         ],
         "responses": {
-          "204": {},
+          "204": {
+            "description": "No Content",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoStoreCacheControl"
+                }
+              }
+            }
+          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -85,6 +94,14 @@
         ],
         "responses": {
           "200": {
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoStoreCacheControl"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -93,7 +110,16 @@
               }
             }
           },
-          "204": {},
+          "204": {
+            "description": "No Content",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoStoreCacheControl"
+                }
+              }
+            }
+          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -150,28 +176,15 @@
               "minLength": 13,
               "pattern": "^[A-Z]{3}[0-9]{10}$"
             }
-          },
-          {
-            "$ref": "#/components/parameters/IfNoneMatch"
           }
         ],
         "responses": {
           "200": {
-            "description": "The current representation.",
+            "description": "OK",
             "headers": {
               "Cache-Control": {
                 "schema": {
-                  "$ref": "#/components/schemas/RevalidateCacheControl"
-                }
-              },
-              "ETag": {
-                "schema": {
-                  "$ref": "#/components/schemas/EtagHeader"
-                }
-              },
-              "Vary": {
-                "schema": {
-                  "$ref": "#/components/schemas/CallerVary"
+                  "$ref": "#/components/schemas/NoStoreCacheControl"
                 }
               }
             },
@@ -179,26 +192,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentJob"
-                }
-              }
-            }
-          },
-          "304": {
-            "description": "The cached representation is still current.",
-            "headers": {
-              "Cache-Control": {
-                "schema": {
-                  "$ref": "#/components/schemas/RevalidateCacheControl"
-                }
-              },
-              "ETag": {
-                "schema": {
-                  "$ref": "#/components/schemas/EtagHeader"
-                }
-              },
-              "Vary": {
-                "schema": {
-                  "$ref": "#/components/schemas/CallerVary"
                 }
               }
             }
@@ -273,6 +266,14 @@
         },
         "responses": {
           "200": {
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoStoreCacheControl"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -335,6 +336,7 @@
         },
         "responses": {
           "200": {
+            "description": "OK",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -386,6 +388,14 @@
         },
         "responses": {
           "200": {
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoStoreCacheControl"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -437,6 +447,7 @@
         "operationId": "health_get",
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -499,6 +510,7 @@
         "operationId": "readiness_get",
         "responses": {
           "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -650,8 +662,9 @@
         },
         "additionalProperties": false
       },
-      "AgentPrinter": {
+      "AgentSession": {
         "type": "object",
+        "description": "What `POST /agent/session` answers: the paired printer's identity, limits and VAT letters as\nHoluto recorded them.",
         "required": [
           "id",
           "uniqueNumber",
@@ -660,43 +673,16 @@
         ],
         "properties": {
           "capabilities": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/PrinterCapabilities"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/PrinterCapabilities"
           },
           "id": {
             "$ref": "#/components/schemas/FiscalPrinterId"
           },
           "uniqueNumber": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/UniqueNumber"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/UniqueNumber"
           },
           "vatRates": {
             "$ref": "#/components/schemas/CappedSet0To7_VatRateMapping"
-          }
-        },
-        "additionalProperties": false
-      },
-      "AgentSession": {
-        "type": "object",
-        "description": "What `POST /agent/session` answers: the identity, limits and VAT letters Holuto recorded.",
-        "required": [
-          "printer"
-        ],
-        "properties": {
-          "printer": {
-            "$ref": "#/components/schemas/AgentPrinter"
           }
         },
         "additionalProperties": false
@@ -716,12 +702,6 @@
         "format": "uuid",
         "examples": [
           "01925d4f-a342-7a33-91fe-000000000001"
-        ]
-      },
-      "CallerVary": {
-        "type": "string",
-        "enum": [
-          "Authorization, Cookie, Accept-Language"
         ]
       },
       "Capped0To100_FieldError": {
@@ -900,12 +880,6 @@
         "maxLength": 128,
         "minLength": 1,
         "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
-      },
-      "EtagHeader": {
-        "type": "string",
-        "maxLength": 36,
-        "minLength": 34,
-        "pattern": "^(W/)?\"[0-9a-f]{32}\"$"
       },
       "FiscalJobId": {
         "type": "string",
@@ -1254,12 +1228,6 @@
         },
         "additionalProperties": false
       },
-      "RevalidateCacheControl": {
-        "type": "string",
-        "enum": [
-          "private, no-cache"
-        ]
-      },
       "Telemetry": {
         "type": "object",
         "required": [
@@ -1310,7 +1278,6 @@
         "examples": [
           "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
         ],
-        "writeOnly": true,
         "maxLength": 43,
         "minLength": 43,
         "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
@@ -1407,40 +1374,6 @@
       },
       "PayloadTooLarge": {
         "description": "The request body exceeds the size limit.",
-        "headers": {
-          "Cache-Control": {
-            "schema": {
-              "$ref": "#/components/schemas/NoStoreCacheControl"
-            }
-          }
-        },
-        "content": {
-          "application/problem+json": {
-            "schema": {
-              "$ref": "#/components/schemas/Problem"
-            }
-          }
-        }
-      },
-      "PreconditionFailed": {
-        "description": "The editable representation has changed.",
-        "headers": {
-          "Cache-Control": {
-            "schema": {
-              "$ref": "#/components/schemas/NoStoreCacheControl"
-            }
-          }
-        },
-        "content": {
-          "application/problem+json": {
-            "schema": {
-              "$ref": "#/components/schemas/Problem"
-            }
-          }
-        }
-      },
-      "PreconditionRequired": {
-        "description": "An If-Match revision is required.",
         "headers": {
           "Cache-Control": {
             "schema": {
@@ -1559,19 +1492,6 @@
         }
       }
     },
-    "parameters": {
-      "IfNoneMatch": {
-        "name": "If-None-Match",
-        "in": "header",
-        "description": "The quoted `ETag` of a stored response to this same request, a comma-separated list of them, or `*`. Comparison is weak. A match returns 304 without a body; a malformed or longer value never matches.",
-        "required": false,
-        "schema": {
-          "type": "string",
-          "maxLength": 16384,
-          "minLength": 1
-        }
-      }
-    },
     "securitySchemes": {
       "bearerToken": {
         "type": "http",
@@ -1580,7 +1500,8 @@
       "sessionCookie": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "__Host-holuto_session"
+        "name": "__Host-holuto_session",
+        "description": "Web session. Requests other than GET, HEAD and OPTIONS also need `Content-Type: application/json`, with or without a body, and same-origin evidence (`Sec-Fetch-Site: same-origin`, or else an `Origin` equal to the public origin); otherwise 403 `csrf_failed`."
       }
     }
   }

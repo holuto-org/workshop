@@ -583,12 +583,15 @@ fn route_request(state: &mut State, request: &RequestLog) -> (u16, Value) {
         }
         state.vendor = Some(vendor.to_owned());
         state.unique_number = Some(unique_number.to_owned());
-        let mut status = status_json();
-        status["printer"]["uniqueNumber"] = json!(unique_number);
-        for name in ["capabilities", "vatRates"] {
-            status["printer"][name] = request.body[name].clone();
-        }
-        return (200, status);
+        return (
+            200,
+            json!({
+                "id": PRINTER_ID,
+                "uniqueNumber": unique_number,
+                "capabilities": request.body["capabilities"],
+                "vatRates": rates,
+            }),
+        );
     }
     if !request.unique_number.as_deref().is_some_and(|number| {
         number.len() == 13
@@ -769,16 +772,13 @@ pub fn with(mut value: Value, changes: &Value) -> Value {
         .extend(changes.as_object().unwrap().clone());
     value
 }
-pub fn printer_json() -> Value {
+pub fn session_json() -> Value {
     json!({
         "id":PRINTER_ID,"uniqueNumber":"DEM0000000001","vatRates":[],
         "capabilities":{"canDeductAdvances":true,"canPrintZeroTotalReceipts":true,
             "maxQuantityDecimals":8,"maxItemNameLength":80,"maxLinesPerReceipt":500,
             "maxCompanyNameLength":40,"allowedCharacters":"ABCabc 0123456789.,-ĄąĘęŁłŃńÓóŚśŹźŻżĆć"}
     })
-}
-pub fn status_json() -> Value {
-    json!({"printer": printer_json()})
 }
 #[cfg(test)]
 pub(crate) fn state_dir() -> (TempDir, StateDir) {

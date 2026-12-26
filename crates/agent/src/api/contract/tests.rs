@@ -16,10 +16,9 @@ use super::{validate_request, validate_response};
 use crate::{
     api::model::{
         Job, JobAdvance, JobLine, JobPayment, JobState, Outcome, Pairing, PrinterCapabilities,
-        PrinterInfo, PrinterStatus, ReceiptKind, ResultForm, Telemetry, VatCode, VatLetter,
-        VatRateMapping,
+        ReceiptKind, ResultForm, Session, Telemetry, VatCode, VatLetter, VatRateMapping,
     },
-    testing::{JOB_ID, PRINTER_ID, job_json, status_json},
+    testing::{JOB_ID, PRINTER_ID, job_json, session_json},
 };
 
 /// The field or variant names a derived `Deserialize` asks its deserializer for.
@@ -124,16 +123,7 @@ fn response_types_read_only_required_schema_fields_and_decode_every_enum_value()
             "AgentJob.payments[]",
             array_items("AgentJob", "payments"),
         ),
-        (
-            names::<PrinterStatus>(),
-            "AgentSession",
-            schema("AgentSession"),
-        ),
-        (
-            names::<PrinterInfo>(),
-            "AgentPrinter",
-            schema("AgentPrinter"),
-        ),
+        (names::<Session>(), "AgentSession", schema("AgentSession")),
         (
             names::<PrinterCapabilities>(),
             "PrinterCapabilities",
@@ -141,8 +131,8 @@ fn response_types_read_only_required_schema_fields_and_decode_every_enum_value()
         ),
         (
             names::<VatRateMapping>(),
-            "AgentPrinter.vatRates[]",
-            array_items("AgentPrinter", "vatRates"),
+            "AgentSession.vatRates[]",
+            array_items("AgentSession", "vatRates"),
         ),
         (names::<Pairing>(), "AgentPaired", schema("AgentPaired")),
     ] {
@@ -251,9 +241,9 @@ fn wire_debug_never_exposes_customer_receipt_or_telemetry_values_but_keeps_enum_
     value["payments"][0]["amount"] = json!("123.45");
     value["advances"] = json!([{"vatLetter": "A","vatRate":"23","amount":"33.21"}]);
     let job: Job = serde_json::from_value(value).unwrap();
-    let mut value = status_json();
-    value["printer"]["uniqueNumber"] = json!("PRIVATE-UNIQUE-NUMBER");
-    let status: PrinterStatus = serde_json::from_value(value).unwrap();
+    let mut value = session_json();
+    value["uniqueNumber"] = json!("PRIVATE-UNIQUE-NUMBER");
+    let session: Session = serde_json::from_value(value).unwrap();
     let mut telemetry = Telemetry::new("PRIVATE-DEVICE-UNIQUE_NUMBER", Vendor::Posnet);
     telemetry.model = "PRIVATE-MODEL".into();
     let slot: VatRateMapping =
@@ -269,13 +259,12 @@ fn wire_debug_never_exposes_customer_receipt_or_telemetry_values_but_keeps_enum_
         "printerId":PRINTER_ID, "token":"PRIVATE-TOKEN"
     }))
     .unwrap();
-    let records: [(&dyn Debug, &str); 10] = [
+    let records: [(&dyn Debug, &str); 9] = [
         (&job, "Job"),
         (job.lines.first().unwrap(), "JobLine"),
         (job.advances.first().unwrap(), "JobAdvance"),
         (job.payments.first().unwrap(), "JobPayment"),
-        (&status, "PrinterStatus"),
-        (&status.printer, "PrinterInfo"),
+        (&session, "Session"),
         (&telemetry, "Telemetry"),
         (&slot, "VatRateMapping"),
         (&result, "ResultForm"),

@@ -122,20 +122,13 @@ pub struct Telemetry {
     pub vendor: Vendor,
 }
 
-#[derive(Deserialize)]
-pub struct PrinterStatus {
-    pub printer: PrinterInfo,
-}
-
 /// The paired printer as Holuto last recorded it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct PrinterInfo {
+pub struct Session {
     pub id: Uuid,
-    #[serde(deserialize_with = "Option::deserialize")]
-    pub unique_number: Option<String>,
-    #[serde(deserialize_with = "Option::deserialize")]
-    pub capabilities: Option<PrinterCapabilities>,
+    pub unique_number: String,
+    pub capabilities: PrinterCapabilities,
     pub vat_rates: Vec<VatRateMapping>,
 }
 
@@ -228,8 +221,7 @@ redacted_debug!(
     VatRateMapping,
     PrinterCapabilities,
     Telemetry,
-    PrinterStatus,
-    PrinterInfo,
+    Session,
     Job,
     JobLine,
     JobAdvance,
@@ -331,31 +323,26 @@ impl Telemetry {
         skipped
     }
 }
-impl PrinterInfo {
+impl Session {
     pub(crate) fn check(&self, unique_number: &str) -> Result<(), Message> {
-        if self
-            .unique_number
-            .as_deref()
-            .is_some_and(|paired| paired != unique_number)
-        {
+        if self.unique_number != unique_number {
             return Err(Message::new("agent-paired-other"));
         }
-        if let Some(c) = &self.capabilities {
-            if c.max_quantity_decimals > 8 {
-                return Err(Message::new("agent-invalid-precision"));
-            }
-            if [
-                c.max_item_name_length,
-                c.max_company_name_length,
-                c.max_lines_per_receipt,
-            ]
-            .contains(&0)
-            {
-                return Err(Message::new("agent-zero-limit"));
-            }
-            if c.allowed_characters.is_empty() {
-                return Err(Message::new("agent-empty-characters"));
-            }
+        let capabilities = &self.capabilities;
+        if capabilities.max_quantity_decimals > 8 {
+            return Err(Message::new("agent-invalid-precision"));
+        }
+        if [
+            capabilities.max_item_name_length,
+            capabilities.max_company_name_length,
+            capabilities.max_lines_per_receipt,
+        ]
+        .contains(&0)
+        {
+            return Err(Message::new("agent-zero-limit"));
+        }
+        if capabilities.allowed_characters.is_empty() {
+            return Err(Message::new("agent-empty-characters"));
         }
         if self.vat_rates.len() > usize::from(VAT_SLOTS) {
             return Err(Message::new("agent-invalid-vat-letters"));

@@ -27,7 +27,9 @@ use super::{
 };
 use crate::{
     Error,
-    testing::{ATTEMPT, Fault, Holuto, JOB_ID, PRINTER_ID, job_json, status_json, telemetry, with},
+    testing::{
+        ATTEMPT, Fault, Holuto, JOB_ID, PRINTER_ID, job_json, session_json, telemetry, with,
+    },
 };
 
 type TestResult = Result<(), Box<dyn StdError>>;
@@ -536,21 +538,32 @@ fn non_json_server_error_retains_status_not_a_fake_network_diagnosis() -> TestRe
     clippy::panic_in_result_fn,
     reason = "test assertions intentionally panic while setup errors use Result"
 )]
-fn malformed_nullable_session_fields_and_foreign_unique_number_are_rejected() -> TestResult {
-    for changes in [
-        json!({"uniqueNumber":"OTHER"}),
-        json!({"capabilities":{"maxItemNameLength":0}}),
-        json!({"capabilities":{"maxQuantityDecimals":9}}),
-        json!({"capabilities":{"allowedCharacters":""}}),
+fn rejects_foreign_device_numbers_and_invalid_session_capabilities() -> TestResult {
+    for (field, invalid, expected) in [
+        (
+            "/uniqueNumber",
+            json!("OTH0000000001"),
+            "sparowano z inną drukarką",
+        ),
+        (
+            "/capabilities/maxItemNameLength",
+            json!(0),
+            "zerowy limit drukarki",
+        ),
+        (
+            "/capabilities/maxQuantityDecimals",
+            json!(9),
+            "nieprawidłowa precyzja ilości drukarki",
+        ),
+        (
+            "/capabilities/allowedCharacters",
+            json!(""),
+            "pusta lista znaków drukarki",
+        ),
     ] {
         let server = Holuto::new();
-        let mut status = status_json();
-        if let Some(capabilities) = changes.get("capabilities") {
-            status["printer"]["capabilities"] =
-                with(status["printer"]["capabilities"].clone(), capabilities);
-        } else {
-            status["printer"] = with(status["printer"].clone(), &changes);
-        }
+        let mut status = session_json();
+        *status.pointer_mut(field).ok_or("missing session field")? = invalid;
         server.fault(
             "POST",
             "/agent/session",
@@ -561,29 +574,45 @@ fn malformed_nullable_session_fields_and_foreign_unique_number_are_rejected() ->
         );
         let mut api = api(&server)?;
         assert!(
-            matches!(api.session(&telemetry()), Err(ApiError::Response(_))),
-            "foreign or invalid printer metadata cannot bind the session"
+            matches!(api.session(&telemetry()), Err(ApiError::Response(message))
+                if message.to_string() == expected),
+            "unexpected error for {field}"
         );
     }
-    let server = Holuto::new();
-    let mut status = status_json();
-    let _removed = status["printer"]
-        .as_object_mut()
-        .ok_or("not object")?
-        .remove("uniqueNumber");
-    server.fault(
-        "POST",
-        "/agent/session",
-        Fault::Body {
-            status: 200,
-            body: serde_json::to_vec(&status)?,
-        },
-    );
-    let mut api = api(&server)?;
-    assert!(
-        matches!(api.session(&telemetry()), Err(ApiError::Response(_))),
-        "required nullable fields cannot disappear"
-    );
+    Ok(())
+}
+
+#[test]
+#[expect(
+    clippy::panic_in_result_fn,
+    reason = "test assertions intentionally panic while setup errors use Result"
+)]
+fn session_requires_non_null_unique_number_and_capabilities() -> TestResult {
+    for field in ["uniqueNumber", "capabilities"] {
+        for null in [false, true] {
+            let server = Holuto::new();
+            let mut status = session_json();
+            if null {
+                status[field] = json!(null);
+            } else {
+                let _removed = status.as_object_mut().ok_or("not object")?.remove(field);
+            }
+            server.fault(
+                "POST",
+                "/agent/session",
+                Fault::Body {
+                    status: 200,
+                    body: serde_json::to_vec(&status)?,
+                },
+            );
+            let mut api = api(&server)?;
+            assert!(
+                matches!(api.session(&telemetry()), Err(ApiError::Response(_))),
+                "session accepted {field} when missing or null"
+            );
+            assert_eq!(api.printer_id(), None);
+        }
+    }
     Ok(())
 }
 
@@ -931,7 +960,7 @@ fn response_body_limit_accepts_exact_bound_and_rejects_one_more_byte() -> TestRe
     let mut api = api(&server)?;
     for status in [200, 503] {
         let body = if status == 200 {
-            status_json()
+            session_json()
         } else {
             json!({"detail":"Awaria Holuto."})
         };
@@ -981,8 +1010,8 @@ fn a_rejected_session_cannot_replace_the_previously_bound_printer() -> TestResul
     let server = Holuto::new();
     let mut api = api(&server)?;
     api.session(&telemetry())?;
-    let mut reply = status_json();
-    reply["printer"]["id"] = json!(Uuid::from_u128(99));
+    let mut reply = session_json();
+    reply["id"] = json!(Uuid::from_u128(99));
     server.fault(
         "POST",
         "/agent/session",
@@ -1013,7 +1042,7 @@ fn api_path_prefix_reaches_the_peer_unchanged() -> TestResult {
         "/prefix/agent/session",
         Fault::Body {
             status: 200,
-            body: serde_json::to_vec(&status_json())?,
+            body: serde_json::to_vec(&session_json())?,
         },
     );
     let mut api = Api::new(
@@ -1298,10 +1327,10 @@ fn session_uploads_all_seven_legal_vat_letters_and_refuses_an_eighth() -> TestRe
         expected
     );
     for count in [7, 8] {
-        let mut status = status_json();
+        let mut status = session_json();
         let mut rates = expected.as_array().ok_or("missing VAT table")?.clone();
         rates.resize(count, json!({"letter":"F","vatRate":"8"}));
-        status["printer"]["vatRates"] = json!(rates);
+        status["vatRates"] = json!(rates);
         server.fault(
             "POST",
             "/agent/session",

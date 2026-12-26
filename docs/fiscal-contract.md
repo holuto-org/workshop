@@ -38,7 +38,8 @@ diagnostics enabled, the client also forwards SDK-provided `sentry-trace` header
 or device-identity headers.
 `POST /agent/session` sends `Telemetry` at startup and when the profile changes;
 its exact fields are defined in the linked schema. It answers
-`{printer: {id, uniqueNumber, capabilities, vatRates}}` as Holuto recorded them.
+`{id, uniqueNumber, capabilities, vatRates}` as Holuto recorded them.
+`uniqueNumber` and `capabilities` are required and non-null.
 
 `vendor` is `"posnet"`, `"novitus"` or `"elzab"` and binds alongside the physical
 unique number. `vatRates` contains supported active entries from the device
@@ -67,7 +68,8 @@ Device swaps are rejected before taking or printing jobs.
 Under `/agent`, the schema has only pair, session, heartbeat and these job routes:
 
 - **`POST /agent/jobs/take`**: Claim a job; no body, 204 for an empty queue.
-- **`GET /agent/jobs/{id}`**: Reconcile job state without printing.
+- **`GET /agent/jobs/{id}`**: Reconcile job state without printing. Reads are
+  unconditional and return no `ETag`.
 - **`POST /agent/jobs/{id}/result`**:
   `{attempt, state, receiptNumber, issuedAt, result}`. State is `done`,
   `failed` or `unknown`; `done` requires receipt number and issue time,
